@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokemon Mood Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffcb05, #ff6b6b, #a29bfe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #a0aec0;
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1.25rem;
+      padding: 2rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1.1rem;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]::placeholder { color: #718096; }
+    input[type="text"]:focus { border-color: #ffcb05; }
+
+    button {
+      background: linear-gradient(135deg, #ffcb05, #f59e0b);
+      border: none;
+      border-radius: 0.75rem;
+      padding: 0.85rem 1.5rem;
+      color: #1a1a2e;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Loading */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .loader.active { display: flex; }
+
+    .pokeball {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: conic-gradient(#e53e3e 0deg 180deg, #fff 180deg 360deg);
+      position: relative;
+      animation: spin 1s linear infinite;
+    }
+
+    .pokeball::before {
+      content: '';
+      position: absolute;
+      inset: 46%;
+      left: 0;
+      right: 0;
+      height: 8%;
+      background: #2d3748;
+    }
+
+    .pokeball::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      background: #fff;
+      border-radius: 50%;
+      border: 3px solid #2d3748;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader p { color: #a0aec0; font-size: 0.9rem; }
+
+    /* Result */
+    .result {
+      display: none;
+      margin-top: 2rem;
+      text-align: center;
+    }
+
+    .result.active { display: block; }
+
+    .pokemon-name {
+      font-size: 1.8rem;
+      font-weight: 800;
+      text-transform: capitalize;
+      margin-bottom: 0.5rem;
+    }
+
+    .type-badges {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .type-badge {
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      letter-spacing: 0.5px;
+    }
+
+    .result img {
+      width: 100%;
+      border-radius: 1rem;
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-top: 0.5rem;
+    }
+
+    .no-image {
+      color: #718096;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 1.5rem;
+      background: rgba(254, 178, 178, 0.1);
+      border: 1px solid rgba(254, 178, 178, 0.3);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      color: #fc8181;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .error-msg.active { display: block; }
+
+    /* Type colors */
+    .type-normal   { background: #A8A878; color: #fff; }
+    .type-fire     { background: #F08030; color: #fff; }
+    .type-water    { background: #6890F0; color: #fff; }
+    .type-electric { background: #F8D030; color: #333; }
+    .type-grass    { background: #78C850; color: #fff; }
+    .type-ice      { background: #98D8D8; color: #333; }
+    .type-fighting { background: #C03028; color: #fff; }
+    .type-poison   { background: #A040A0; color: #fff; }
+    .type-ground   { background: #E0C068; color: #333; }
+    .type-flying   { background: #A890F0; color: #fff; }
+    .type-psychic  { background: #F85888; color: #fff; }
+    .type-bug      { background: #A8B820; color: #fff; }
+    .type-rock     { background: #B8A038; color: #fff; }
+    .type-ghost    { background: #705898; color: #fff; }
+    .type-dragon   { background: #7038F8; color: #fff; }
+    .type-dark     { background: #705848; color: #fff; }
+    .type-steel    { background: #B8B8D0; color: #333; }
+    .type-fairy    { background: #EE99AC; color: #fff; }
+    .type-unknown  { background: #68A090; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Pokemon Mood Generator</h1>
+    <p>Tell us how you feel — we'll find your Pokemon.</p>
+  </header>
+
+  <div class="card">
+    <div class="input-group">
+      <input
+        type="text"
+        id="moodInput"
+        placeholder="e.g. happy, anxious, adventurous…"
+        autocomplete="off"
+      />
+      <button id="generateBtn" onclick="generate()">Find Pokemon</button>
+    </div>
+
+    <div class="loader" id="loader">
+      <div class="pokeball"></div>
+      <p>Searching for your Pokemon and generating art…</p>
+    </div>
+
+    <div class="result" id="result">
+      <div class="pokemon-name" id="pokemonName"></div>
+      <div class="type-badges" id="typeBadges"></div>
+      <img id="pokemonImage" src="" alt="Generated Pokemon" />
+      <p class="no-image" id="noImage" style="display:none">Image generation unavailable</p>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <script>
+    const moodInput    = document.getElementById('moodInput');
+    const generateBtn  = document.getElementById('generateBtn');
+    const loader       = document.getElementById('loader');
+    const result       = document.getElementById('result');
+    const pokemonName  = document.getElementById('pokemonName');
+    const typeBadges   = document.getElementById('typeBadges');
+    const pokemonImage = document.getElementById('pokemonImage');
+    const noImage      = document.getElementById('noImage');
+    const errorMsg     = document.getElementById('errorMsg');
+
+    moodInput.addEventListener('keydown', e => { if (e.key === 'Enter') generate(); });
+
+    async function generate() {
+      const mood = moodInput.value.trim();
+      if (!mood) return;
+
+      // Reset state
+      generateBtn.disabled = true;
+      loader.classList.add('active');
+      result.classList.remove('active');
+      errorMsg.classList.remove('active');
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mood }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Something went wrong.');
+        }
+
+        const data = await res.json();
+
+        // Populate result
+        pokemonName.textContent = data.pokemon_name;
+
+        typeBadges.innerHTML = '';
+        const types = data.pokemon_type.split(/[,/]+/).map(t => t.trim());
+        types.forEach(t => {
+          const badge = document.createElement('span');
+          badge.className = `type-badge type-${t.toLowerCase()}`;
+          badge.textContent = t;
+          typeBadges.appendChild(badge);
+        });
+
+        if (data.image_url) {
+          pokemonImage.src = data.image_url;
+          pokemonImage.style.display = 'block';
+          noImage.style.display = 'none';
+        } else {
+          pokemonImage.style.display = 'none';
+          noImage.style.display = 'block';
+        }
+
+        result.classList.add('active');
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.classList.add('active');
+      } finally {
+        loader.classList.remove('active');
+        generateBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
